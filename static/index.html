@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScrapeIQ — Competitor Intelligence Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #0a0a0a;
+  --white: #f5f5f0;
+  --gray-100: #e8e8e3;
+  --gray-200: #c8c8c3;
+  --gray-400: #888880;
+  --gray-600: #444440;
+  --gray-800: #222220;
+  --accent: #0a0a0a;
+  --border: 1px solid rgba(255,255,255,0.08);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+::selection { background: var(--white); color: var(--black); }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--black);
+  color: var(--white);
+  min-height: 100vh;
+  cursor: default;
+}
+
+/* ── NOISE TEXTURE ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+/* ── LAYOUT ── */
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── HEADER ── */
+header {
+  padding: 3rem 0 2rem;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 3rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.logo-block h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.5rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--white);
+}
+
+.logo-block p {
+  font-size: 12px;
+  color: var(--gray-400);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-top: 6px;
+  font-family: 'DM Mono', monospace;
+}
+
+.header-meta {
+  text-align: right;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--gray-600);
+  line-height: 1.8;
+}
+
+/* ── STEP LABELS ── */
+.step-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gray-400);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,0.08);
+}
+
+/* ── SECTION ── */
+.section {
+  margin-bottom: 2.5rem;
+  opacity: 0;
+  animation: fadeUp 0.4s ease forwards;
+}
+
+.section:nth-child(1) { animation-delay: 0.1s; }
+.section:nth-child(2) { animation-delay: 0.2s; }
+.section:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── URL INPUT ── */
+.url-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.url-prefix {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--gray-600);
+  pointer-events: none;
+  user-select: none;
+}
+
+input[type="text"], input[type="number"], input[type="url"] {
+  background: var(--gray-800);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  color: var(--white);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="url"]:focus {
+  border-color: rgba(255,255,255,0.3);
+}
+
+input::placeholder { color: var(--gray-600); }
+
+#urlInput {
+  padding: 13px 14px 13px 14px;
+  height: 48px;
+}
+
+#pagesInput {
+  padding: 13px 14px;
+  height: 48px;
+  width: 90px;
+  text-align: center;
+}
+
+/* ── BUTTONS ── */
+.btn {
+  height: 48px;
+  border: none;
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 20px;
+}
+
+.btn-primary {
+  background: var(--white);
+  color: var(--black);
+}
+
+.btn-primary:hover { background: var(--gray-100); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { background: var(--gray-600); color: var(--gray-800); cursor: not-allowed; }
+
+.btn-outline {
+  background: transparent;
+  color: var(--white);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+.btn-outline:hover { border-color: rgba(255,255,255,0.5); }
+.btn-outline:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.btn-ghost {
+  background: var(--gray-800);
+  color: var(--gray-200);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.btn-ghost:hover { background: var(--gray-600); }
+
+/* ── PAGES ROW ── */
+.pages-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.pages-label {
+  font-size: 12px;
+  color: var(--gray-400);
+  font-family: 'DM Mono', monospace;
+}
+
+.pages-hint {
+  font-size: 11px;
+  color: var(--gray-600);
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── STATUS BAR ── */
+.status-bar {
+  background: var(--gray-800);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--gray-400);
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1.5rem;
+}
+
+.status-bar.visible { display: flex; }
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gray-400);
+  flex-shrink: 0;
+}
+
+.status-dot.scanning {
+  background: #88ff88;
+  animation: pulse 1s infinite;
+}
+
+.status-dot.done { background: #88ff88; animation: none; }
+.status-dot.error { background: #ff8888; animation: none; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ── FIELD SELECTOR ── */
+.fields-panel {
+  background: var(--gray-800);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 1.5rem;
+  display: none;
+}
+
+.fields-panel.visible { display: block; }
+
+.fields-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.2rem;
+}
+
+.fields-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--white);
+}
+
+.fields-subtitle {
+  font-size: 11px;
+  color: var(--gray-400);
+  font-family: 'DM Mono', monospace;
+  margin-top: 2px;
+}
+
+.select-all-btn {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--gray-400);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.select-all-btn:hover { color: var(--white); }
+
+.fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin-bottom: 1.2rem;
+}
+
+.field-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.field-item:hover { border-color: rgba(255,255,255,0.2); }
+
+.field-item.selected {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.3);
+}
+
+.field-checkbox {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--gray-600);
+  border-radius: 3px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.field-item.selected .field-checkbox {
+  background: var(--white);
+  border-color: var(--white);
+}
+
+.field-checkbox::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: var(--black);
+  border-radius: 1px;
+  display: none;
+}
+
+.field-item.selected .field-checkbox::after { display: block; }
+
+.field-info { flex: 1; min-width: 0; }
+
+.field-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--white);
+  margin-bottom: 3px;
+}
+
+.field-sample {
+  font-size: 10px;
+  color: var(--gray-400);
+  font-family: 'DM Mono', monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.field-count {
+  font-size: 10px;
+  color: var(--gray-600);
+  font-family: 'DM Mono', monospace;
+  flex-shrink: 0;
+}
+
+/* ── ACTION ROW ── */
+.action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.selected-count {
+  font-size: 12px;
+  color: var(--gray-400);
+  font-family: 'DM Mono', monospace;
+}
+
+.selected-count strong { color: var(--white); }
+
+.action-btns { display: flex; gap: 8px; }
+
+/* ── RESULTS TABLE ── */
+.results-panel {
+  background: var(--gray-800);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  display: none;
+}
+
+.results-panel.visible { display: block; }
+
+.results-header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.results-meta {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--gray-400);
+}
+
+.results-meta strong { color: var(--white); }
+
+.table-wrap {
+  overflow-x: auto;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+thead {
+  position: sticky;
+  top: 0;
+  background: var(--gray-800);
+  z-index: 10;
+}
+
+th {
+  padding: 10px 14px;
+  text-align: left;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gray-400);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  white-space: nowrap;
+}
+
+td {
+  padding: 9px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  color: var(--gray-200);
+  font-family: 'DM Mono', monospace;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+td.img-cell img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+td.img-cell {
+  white-space: normal;
+  overflow: visible;
+}
+
+tr:hover td { background: rgba(255,255,255,0.02); }
+
+tr:last-child td { border-bottom: none; }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--gray-600);
+  font-size: 13px;
+}
+
+.empty-big {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 5rem;
+  color: rgba(255,255,255,0.04);
+  letter-spacing: 0.1em;
+  display: block;
+  margin-bottom: 1rem;
+}
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid rgba(255,255,255,0.06);
+  padding: 2rem 0;
+  margin-top: 4rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--gray-600);
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--gray-600); border-radius: 2px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .url-row { grid-template-columns: 1fr; }
+  .header { flex-direction: column; gap: 1rem; }
+  .fields-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-block">
+      <h1>ScrapeIQ</h1>
+      <p>Competitor Intelligence Tool</p>
+    </div>
+    <div class="header-meta">
+      Enter any URL → select fields<br>
+      → export clean CSV
+    </div>
+  </header>
+
+  <!-- STEP 1: URL INPUT -->
+  <div class="section">
+    <div class="step-label">01 — Target URL</div>
+    <div class="url-row">
+      <input type="url" id="urlInput" placeholder="https://competitor.com/products" />
+      <input type="number" id="pagesInput" value="1" min="1" max="50" title="Number of pages to scrape" />
+      <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeURL()">
+        Analyze →
+      </button>
+    </div>
+    <div class="pages-row">
+      <span class="pages-label">Pages to scrape:</span>
+      <span class="pages-hint">Enter 1–50 · Each page scraped sequentially</span>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar" id="statusBar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Analyzing...</span>
+  </div>
+
+  <!-- STEP 2: FIELD SELECTOR -->
+  <div class="section">
+    <div class="fields-panel" id="fieldsPanel">
+      <div class="fields-header">
+        <div>
+          <div class="fields-title">Detected Fields</div>
+          <div class="fields-subtitle" id="fieldsSubtitle">— fields found on page</div>
+        </div>
+        <button class="select-all-btn" onclick="toggleSelectAll()">Select all</button>
+      </div>
+      <div class="fields-grid" id="fieldsGrid"></div>
+      <div class="action-row">
+        <div class="selected-count">
+          <strong id="selectedCountNum">0</strong> fields selected
+        </div>
+        <div class="action-btns">
+          <button class="btn btn-outline" id="previewBtn" onclick="runScrape('preview')" disabled>
+            Preview Data
+          </button>
+          <button class="btn btn-primary" id="downloadBtn" onclick="runScrape('download')" disabled>
+            ↓ Download CSV
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: RESULTS -->
+  <div class="section">
+    <div class="results-panel" id="resultsPanel">
+      <div class="results-header">
+        <div class="results-meta">
+          Showing <strong id="rowCount">0</strong> rows ·
+          <strong id="pageCount">0</strong> pages scraped ·
+          <strong id="fieldCount">0</strong> fields
+        </div>
+        <button class="btn btn-ghost" style="height:36px;padding:0 14px;font-size:12px;" onclick="runScrape('download')">
+          ↓ Download CSV
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table id="resultsTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EMPTY placeholder -->
+    <div class="empty-state" id="emptyState">
+      <span class="empty-big">SCRAPEIQ</span>
+      Enter a competitor URL above to begin extraction.
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>ScrapeIQ · Built by Krishnansh Pandey</span>
+    <span>Respectful scraping · 1.2s delay between pages</span>
+  </footer>
+
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+let detectedFields = {};
+let currentURL = '';
+let allSelected = false;
+
+// ── STATUS ──
+function setStatus(msg, state = 'scanning') {
+  const bar = document.getElementById('statusBar');
+  const dot = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  bar.classList.add('visible');
+  dot.className = `status-dot ${state}`;
+  text.textContent = msg;
+}
+
+function hideStatus() {
+  document.getElementById('statusBar').classList.remove('visible');
+}
+
+// ── ANALYZE URL ──
+async function analyzeURL() {
+  const url = document.getElementById('urlInput').value.trim();
+  const pages = parseInt(document.getElementById('pagesInput').value) || 1;
+
+  if (!url || !url.startsWith('http')) {
+    setStatus('Please enter a valid URL starting with http:// or https://', 'error');
+    return;
+  }
+
+  currentURL = url;
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('fieldsPanel').classList.remove('visible');
+  document.getElementById('resultsPanel').classList.remove('visible');
+  document.getElementById('emptyState').style.display = 'none';
+
+  setStatus(`Scanning ${new URL(url).hostname}...`, 'scanning');
+
+  try {
+    const res = await fetch(`${API}/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, pages: 1 })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Failed to analyze URL');
+    }
+
+    const data = await res.json();
+    detectedFields = data.preview;
+
+    setStatus(`Found ${data.total_fields} extractable fields on ${new URL(url).hostname}`, 'done');
+    renderFieldSelector(data.preview);
+
+  } catch (e) {
+    setStatus(`Error: ${e.message}`, 'error');
+    document.getElementById('emptyState').style.display = 'block';
+  }
+
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+// ── RENDER FIELD SELECTOR ──
+function renderFieldSelector(preview) {
+  const grid = document.getElementById('fieldsGrid');
+  const panel = document.getElementById('fieldsPanel');
+  const subtitle = document.getElementById('fieldsSubtitle');
+
+  subtitle.textContent = `${Object.keys(preview).length} fields found on page`;
+  grid.innerHTML = '';
+
+  for (const [field, samples] of Object.entries(preview)) {
+    const sample = samples[0] || '—';
+    const displaySample = sample.length > 40 ? sample.slice(0, 40) + '…' : sample;
+    const count = samples.length;
+
+    const item = document.createElement('div');
+    item.className = 'field-item';
+    item.dataset.field = field;
+    item.onclick = () => toggleField(item);
+    item.innerHTML = `
+      <div class="field-checkbox"></div>
+      <div class="field-info">
+        <div class="field-name">${field}</div>
+        <div class="field-sample">${displaySample}</div>
+      </div>
+      <div class="field-count">${count}</div>
+    `;
+    grid.appendChild(item);
+  }
+
+  panel.classList.add('visible');
+  updateSelectedCount();
+}
+
+// ── TOGGLE FIELD ──
+function toggleField(item) {
+  item.classList.toggle('selected');
+  updateSelectedCount();
+}
+
+function toggleSelectAll() {
+  allSelected = !allSelected;
+  document.querySelectorAll('.field-item').forEach(item => {
+    if (allSelected) item.classList.add('selected');
+    else item.classList.remove('selected');
+  });
+  document.querySelector('.select-all-btn').textContent = allSelected ? 'Deselect all' : 'Select all';
+  updateSelectedCount();
+}
+
+function updateSelectedCount() {
+  const selected = document.querySelectorAll('.field-item.selected').length;
+  document.getElementById('selectedCountNum').textContent = selected;
+  const hasSelection = selected > 0;
+  document.getElementById('previewBtn').disabled = !hasSelection;
+  document.getElementById('downloadBtn').disabled = !hasSelection;
+}
+
+function getSelectedFields() {
+  return Array.from(document.querySelectorAll('.field-item.selected')).map(i => i.dataset.field);
+}
+
+// ── RUN SCRAPE ──
+async function runScrape(mode) {
+  const url = document.getElementById('urlInput').value.trim();
+  const pages = parseInt(document.getElementById('pagesInput').value) || 1;
+  const selectedFields = getSelectedFields();
+
+  if (!selectedFields.length) return;
+
+  const endpoint = mode === 'download' ? '/download' : '/scrape';
+
+  setStatus(
+    `Scraping ${pages} page${pages > 1 ? 's' : ''} from ${new URL(url).hostname}...`,
+    'scanning'
+  );
+
+  document.getElementById('previewBtn').disabled = true;
+  document.getElementById('downloadBtn').disabled = true;
+
+  try {
+    const res = await fetch(`${API}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, pages, selected_fields: selectedFields })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Scrape failed');
+    }
+
+    if (mode === 'download') {
+      // Trigger file download
+      const blob = await res.blob();
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = `scrape_${new URL(url).hostname.replace('www.', '')}.csv`;
+      a.click();
+      URL.revokeObjectURL(dlUrl);
+      setStatus(`CSV downloaded — ${pages} pages scraped`, 'done');
+    } else {
+      // Show preview table
+      const data = await res.json();
+      renderTable(data);
+      setStatus(
+        `Scraped ${data.total_rows} rows across ${data.pages_scraped} pages`,
+        'done'
+      );
+    }
+
+  } catch (e) {
+    setStatus(`Error: ${e.message}`, 'error');
+  }
+
+  document.getElementById('previewBtn').disabled = false;
+  document.getElementById('downloadBtn').disabled = false;
+}
+
+// ── RENDER TABLE ──
+function renderTable(data) {
+  const panel = document.getElementById('resultsPanel');
+  const head = document.getElementById('tableHead');
+  const body = document.getElementById('tableBody');
+
+  document.getElementById('rowCount').textContent = data.total_rows;
+  document.getElementById('pageCount').textContent = data.pages_scraped;
+  document.getElementById('fieldCount').textContent = data.fields.length;
+
+  // Headers
+  const allCols = ['Page', 'Source URL', ...data.fields];
+  head.innerHTML = `<tr>${allCols.map(c => `<th>${c}</th>`).join('')}</tr>`;
+
+  // Rows
+  body.innerHTML = data.rows.slice(0, 100).map(row => {
+    const cells = allCols.map(col => {
+      const val = row[col] || '';
+      // Render image preview for image URLs
+      if (col === 'Image URL' && val.startsWith('http')) {
+        return `<td class="img-cell"><img src="${val}" alt="" onerror="this.style.display='none'" /></td>`;
+      }
+      const display = String(val).length > 60 ? String(val).slice(0, 60) + '…' : val;
+      return `<td title="${String(val).replace(/"/g, '&quot;')}">${display}</td>`;
+    });
+    return `<tr>${cells.join('')}</tr>`;
+  }).join('');
+
+  panel.classList.add('visible');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── ENTER KEY ──
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') analyzeURL();
+});
+</script>
+</body>
+</html>
