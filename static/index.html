@@ -177,6 +177,25 @@ input::placeholder { color: var(--gray-600); }
   text-align: center;
 }
 
+#categoryInput {
+  padding: 13px 14px;
+  height: 48px;
+  width: 170px;
+  flex-shrink: 0;
+}
+
+.insight-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.insight-buttons .btn { height: 36px; padding: 0 14px; font-size: 12px; }
+
+#insightsPanel .table-wrap { display: none; }
+#insightsPanel.has-data .table-wrap { display: block; }
+
 /* ── BUTTONS ── */
 .btn {
   height: 48px;
@@ -576,6 +595,7 @@ footer {
     <div class="step-label">01 — Target URL</div>
     <div class="url-row">
       <input type="url" id="urlInput" placeholder="https://competitor.com/products" />
+      <input type="text" id="categoryInput" placeholder="Category (e.g. sofas)" maxlength="40" title="Saved with this scrape so prices can be compared over time" />
       <input type="number" id="pagesInput" value="1" min="1" max="50" title="Number of pages to scrape" />
       <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeURL()">
         Analyze →
@@ -637,6 +657,24 @@ footer {
         <table id="resultsTable">
           <thead id="tableHead"></thead>
           <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STEP 4: PRICE HISTORY (SQL reports over saved scrapes) -->
+    <div id="insightsPanel">
+      <div class="step-label">04 — Price History</div>
+      <div class="insight-buttons">
+        <button class="btn btn-outline" onclick="loadInsight('price_changes')">Price changes</button>
+        <button class="btn btn-outline" onclick="loadInsight('price_index')">Price index</button>
+        <button class="btn btn-outline" onclick="loadInsight('delisted')">Delisted products</button>
+        <button class="btn btn-outline" onclick="loadInsight('data_quality')">Data quality</button>
+      </div>
+      <div class="results-meta" id="insightMeta">Every preview scrape is saved. Scrape the same page again later to see changes.</div>
+      <div class="table-wrap">
+        <table>
+          <thead id="insightHead"></thead>
+          <tbody id="insightBody"></tbody>
         </table>
       </div>
     </div>
@@ -786,6 +824,7 @@ async function runScrape(mode) {
   const url = document.getElementById('urlInput').value.trim();
   const pages = parseInt(document.getElementById('pagesInput').value) || 1;
   const selectedFields = getSelectedFields();
+  const category = document.getElementById('categoryInput').value.trim();
 
   if (!selectedFields.length) return;
 
@@ -803,7 +842,7 @@ async function runScrape(mode) {
     const res = await fetch(`${API}${endpoint}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url, pages, selected_fields: selectedFields })
+      body: JSON.stringify({ url, pages, selected_fields: selectedFields, category, save: mode !== 'download' })
     });
 
     if (!res.ok) {
@@ -825,8 +864,10 @@ async function runScrape(mode) {
       // Show preview table
       const data = await res.json();
       renderTable(data);
+      const saved = data.run_id ? ` · saved as run #${data.run_id}` : '';
+      const warn = data.row_mode === 'positional' ? ' · no product cards found, check rows' : '';
       setStatus(
-        `Scraped ${data.total_rows} rows across ${data.pages_scraped} pages`,
+        `Scraped ${data.total_rows} rows across ${data.pages_scraped} pages${saved}${warn}`,
         'done'
       );
     }
@@ -869,6 +910,32 @@ function renderTable(data) {
 
   panel.classList.add('visible');
   panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── PRICE HISTORY ──
+const escapeHTML = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function loadInsight(name) {
+  const panel = document.getElementById('insightsPanel');
+  const meta = document.getElementById('insightMeta');
+  try {
+    const res = await fetch(`${API}/insights/${name}`);
+    if (!res.ok) throw new Error((await res.json()).detail || 'Report failed');
+    const data = await res.json();
+    const cols = data.rows.length ? Object.keys(data.rows[0]) : [];
+    document.getElementById('insightHead').innerHTML =
+      `<tr>${cols.map(c => `<th>${escapeHTML(c)}</th>`).join('')}</tr>`;
+    document.getElementById('insightBody').innerHTML = data.rows.slice(0, 200).map(row =>
+      `<tr>${cols.map(c => `<td>${escapeHTML(row[c])}</td>`).join('')}</tr>`
+    ).join('');
+    meta.innerHTML = data.rows.length
+      ? `<strong>${data.total_rows}</strong> rows · ${escapeHTML(name.replace('_', ' '))}`
+      : 'No rows yet. Scrape the same page at least twice to compare.';
+    panel.classList.toggle('has-data', data.rows.length > 0);
+  } catch (e) {
+    meta.textContent = `Error: ${e.message}`;
+    panel.classList.remove('has-data');
+  }
 }
 
 // ── ENTER KEY ──
